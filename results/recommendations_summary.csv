@@ -1,0 +1,5 @@
+,mean_risk_reduction,pct_employees_helped_>2pts
+Cut overtime,0.2489,0.784
+Promotion review,0.1428,0.796
++20h training,0.0291,0.964
+Allow 2+ remote days,0.0207,0.448

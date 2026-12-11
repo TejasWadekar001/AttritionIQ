@@ -1,0 +1,376 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{cite}
+\usepackage{url}
+
+\begin{document}
+
+\title{AttritionIQ: Explainable Employee Attrition Prediction with Advanced Ensembles, Survival Modeling, and Ground-Truth-Validated Recommendations}
+
+\author{\IEEEauthorblockN{Tejas Wadekar, Vishwesh Kalled,\\
+Vedant Balekundri, and Shrishant Mugalikar}
+\IEEEauthorblockA{Anuvartik Mirji Bharatesh Institute of Technology\\
+Belgaum, Karnataka, India\\
+vpp22cstejassw@gmail.com, kalledvishwesh@gmail.com,\\
+vedantbalekundrii@gmail.com, shrishantmugalikar313@gmail.com}}
+
+\date{}
+\maketitle
+
+\begin{abstract}
+Employee attrition models are usually evaluated only by predictive accuracy on data whose true drivers are unknown, so it is unclear whether advanced algorithms, explanations, or intervention estimates can be trusted. We present AttritionIQ, a deployable attrition platform, and evaluate it on synthetic workforces whose structural attrition model is known, in a linear and a non-linear scenario, over 5 random seeds of 5,000 employees each. We compare ten algorithms, including regularized and tuned histogram gradient boosting, extra trees, a neural network, probability calibration, and a stacking ensemble, against a Bayes-optimal oracle. In the linear scenario, logistic regression (AUC 0.807) is within 0.005 of the oracle (0.812) and no advanced model beats it. In the non-linear scenario, stacking improves AUC over logistic regression from 0.820 to 0.838, a paired gain of 0.018 in all five seeds, but remains 0.021 below the oracle (0.859). Isotonic calibration reduces the expected calibration error of histogram boosting from 0.046 to 0.014, while class re-weighting raises it to 0.24 without improving ranking. Four explanation methods (permutation-sampling Shapley values, a LIME-style surrogate, occlusion, and permutation importance) recover the oracle feature ranking with Spearman correlations of 0.81 to 0.88. A discrete-time survival model that uses censored employees reduces the error against the true 12-month risk by 35 percent for logistic hazards, with no gain in ranking. Finally, the model with the best AUC (stacking) gave the least accurate counterfactual recommendations, showing that predictive accuracy does not guarantee reliable intervention estimates.
+\end{abstract}
+
+\begin{IEEEkeywords}
+employee attrition, people analytics, ensemble learning, Shapley values, survival analysis, counterfactual recommendations, algorithmic fairness
+\end{IEEEkeywords}
+
+\section{Introduction}
+Voluntary turnover imposes recruitment, onboarding, and lost-productivity costs, and anticipating it allows managers to intervene earlier. Machine-learning attrition models are widely studied on tabular HR data, but four gaps limit their practical value. First, a probability alone is not actionable: HR needs the drivers behind a prediction and ranked interventions. Second, explanations and intervention estimates are rarely \textit{validated}, because real data reveal neither the true causes of leaving nor the effect of an intervention never applied. Third, it is unclear when sophisticated algorithms (boosting, stacking, neural networks) actually help, as opposed to a regularized linear model. Fourth, a single ``leaves within a year'' label ignores timing and discards employees who are still employed with short follow-up.
+
+We address these gaps with AttritionIQ, an end-to-end platform that predicts attrition, explains each prediction, recommends interventions, audits group fairness, and is deployable as a REST service backed by a relational database. Our contributions are:
+
+\begin{itemize}
+\item A deployable system (model service, relational database, dashboard, audit log) that excludes \textit{gender} from the model, supports Shapley explanations, and exposes a monthly risk curve.
+\item Two synthetic scenarios with known structure (linear and non-linear) plus a survival generator, which give a Bayes-optimal oracle and ground truth for explanations and interventions.
+\item A multi-seed comparison of ten algorithms, calibration strategies, four explanation methods, binary versus survival modeling, and counterfactual recommendation accuracy.
+\item Evidence on \textit{when} advanced algorithms help (non-linear structure) and when they do not (additive structure), and a warning that the most accurate predictor need not give the most accurate recommendations.
+\end{itemize}
+The rest of the paper is organized as follows. Section II reviews related work. Section III presents the proposed work: the synthetic data generators, the system architecture, the prediction, explanation, survival, and recommendation methods, and the fairness audit. Section IV reports the results and analysis, including a discussion and the limitations of the study. Section V concludes the paper.
+
+
+\section{Related Work}
+Machine-learning attrition prediction has been studied mostly on the public IBM HR Analytics data \cite{ibmhr}. Fallucchi et al. compared several classifiers on this data and reported a Gaussian na\"{\i}ve Bayes classifier as the best in recall \cite{fallucchi2020}. Najafi-Zangeneh et al. proposed a three-stage framework that combines a feature-selection step with logistic regression \cite{najafi2021}, Al-Darraji et al. applied deep neural networks \cite{aldarraji2021}, and Alsheref et al. built an ensemble model \cite{alsheref2022}. Jain et al. addressed both explaining and predicting attrition \cite{jain2020}, and Mohbey modeled attrition with survival analysis and the Cox proportional hazards model \cite{mohbey2019}. These studies report predictive performance on data whose true drivers are unknown, so the faithfulness of their explanations and the accuracy of any intervention estimates cannot be verified. Our work addresses this gap with workforces whose generating structure is known.
+
+\textit{Predictive models.} Random forests \cite{breiman2001rf}, extremely randomized trees \cite{geurts2006extra}, and gradient boosting \cite{friedman2001gbm,chen2016xgboost,ke2017lightgbm} are strong defaults for tabular data, while regularized logistic regression remains a competitive and transparent baseline. Stacked generalization combines base learners through a meta-learner \cite{wolpert1992stacked}. Because scores drive resource allocation, we report calibration \cite{niculescu2005calibration} and use precision--recall analysis for imbalanced outcomes \cite{saito2015pr}.
+
+\textit{Explainability.} Post-hoc methods include LIME \cite{ribeiro2016lime} and SHAP \cite{lundberg2017shap}, which build on Shapley values \cite{shapley1953}; permutation-sampling estimators of Shapley values are model-agnostic \cite{strumbelj2014}. Permutation importance measures a feature's contribution to performance \cite{breiman2001rf,fisher2019mcr}. Rigorous evaluation of interpretability remains difficult \cite{doshi2017rigorous}; a generator with known drivers permits direct measurement.
+
+\textit{Counterfactuals.} Counterfactual explanations describe the change to an input that alters a model's output \cite{wachter2017counterfactual,mothilal2020dice}. We restrict edits to actionable features.
+
+\textit{Survival analysis.} Time-to-event models handle censoring \cite{cox1972}; discrete-time hazard models fit a binary classifier on person-period data \cite{singer2003}, so any classifier can serve as a hazard model.
+
+\textit{Fairness.} Equality of opportunity compares error rates across groups \cite{hardt2016equality}; individual notions require similar treatment of similar individuals \cite{dwork2012fairness}.
+
+
+\section{Proposed Work}
+The proposed work combines supervised classification, model explanation, survival modeling, and counterfactual simulation in one deployable pipeline and evaluates it on workforces whose true structure is known. This section is divided into eight parts: the two data generators (A and B), the system architecture (C), the prediction algorithms (D), the explanation methods (E), the survival model (F), the counterfactual recommendations (G), and the fairness audit (H). Algorithm 1 summarizes the complete pipeline.
+
+\subsection{Synthetic Workforce with Known Structure}
+Each of \textit{N} = 5,000 employees has 12 numeric features (age, job level, tenure, monthly income, overtime, satisfaction, performance, years since promotion, commute distance, previous employers, training hours, remote days) and two categorical features (gender, department). In the \textit{linear} scenario, attrition \textit{Y} $\in$ \{0, 1\} is drawn from
+
+\begin{equation}
+\Pr(Y{=}1\mid x)=\sigma\Big(\beta_0+\delta_{d}+\sum_{j}\beta_j z_j\Big)
+\end{equation}
+where \textit{$\sigma$} is the logistic function, \textit{z}\textsubscript{\textit{j}} = (\textit{x}\textsubscript{\textit{j}} $-$ \textit{$\mu$}\textsubscript{\textit{j}})/\textit{s}\textsubscript{\textit{j}} is the standardized feature, \textit{$\delta$}\textsubscript{\textit{d}} is the department offset, and \textit{$\beta$}\textsubscript{0} is solved for a base rate of 16\%. Non-zero effects per standard deviation are satisfaction ($-$0.8), overtime (+0.7), years since promotion (+0.5), income ($-$0.4), previous employers (+0.35), tenure ($-$0.3), distance (+0.25), training ($-$0.2), remote days ($-$0.2), and age ($-$0.2); performance, job level, and gender have zero effect. Department offsets are Sales +0.3, Support +0.2, HR $-$0.1, and Engineering 0.
+
+The \textit{non-linear} scenario adds four terms inside the logistic argument: 0.9$\cdot$1[overtime $\wedge$ satisfaction $\le$ 2] (interaction), 0.5(\textit{z}\textsubscript{age}\textsuperscript{2} $-$ 1) (U-shaped age), 0.8$\cdot$1[tenure $<$ 2] (early-tenure spike), and 0.7$\cdot$1[performance $\ge$ 4 $\wedge$ years since promotion $\ge$ 4] (stalled high performers). In both scenarios the true probability \textit{P}\textsuperscript{*}(\textit{x}) is known and defines an \textit{oracle} ceiling, and the true effect of any edit to \textit{x} can be computed.
+
+\subsection{Time-to-Exit Data}
+For the survival study, monthly hazards are \textit{h}\textsubscript{\textit{it}} = \textit{$\sigma$}(\textit{l}\textsubscript{\textit{i}} + \textit{c} + 0.6\textit{e}\textsuperscript{$-$}\textsuperscript{\textit{t}}\textsuperscript{/6}), where \textit{l}\textsubscript{\textit{i}} is the scenario's logit without intercept and \textit{c} is solved so that the mean 12-month exit probability is 16\%. Exit months are simulated over a 36-month horizon with independent random censoring uniform on 6--36 months, so 16.5\% of training employees lack a known 12-month status on average.
+
+\subsection{System Architecture}
+Fig. 1 shows the system. A FastAPI service loads a versioned model bundle (scikit-learn pipeline, decision threshold, risk-band cut-offs at the 70th and 90th percentiles of training scores, population reference values, and a background sample). At training time the best of five candidates (LR, gradient boosting, histogram boosting, tuned histogram boosting, stacking) is selected by holdout AUC. Predictions can be explained by occlusion (fast) or by permutation-sampling Shapley values (explainer=shapley). A separate discrete-time survival model serves a 12-month risk curve per employee. Employees, versioned predictions, interventions, and an audit log are stored in PostgreSQL via SQLAlchemy (SQLite for development). A Streamlit dashboard consumes the REST API, and the stack is packaged with Docker Compose. An endpoint deletes an employee and dependent records to support erasure requests, and API-key authentication is intended to sit behind HTTPS and organizational single sign-on.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+ box/.style={draw, rounded corners=2pt, minimum height=7mm, text width=17mm, align=center},
+ arr/.style={-{Stealth[length=1.6mm]}, thin}]
+ \node[box] (data) {HR data\\(CSV / HRIS)};
+ \node[box, right=of data] (api) {FastAPI\\service};
+ \node[box, right=of api] (db) {PostgreSQL\\+ audit log};
+ \node[box, below=of data] (ui) {Streamlit\\dashboard};
+ \node[box, below=of api] (model) {Model bundle\\+ survival};
+ \node[box, below=of db] (xai) {Shapley /\\Recommend /\\Audit};
+ \draw[arr] (data)--(api); \draw[arr,<->] (api)--(db);
+ \draw[arr,<->] (ui)--(api); \draw[arr,<->] (api)--(model); \draw[arr] (model)--(xai); \draw[arr] (xai.north)--(db.south);
+\end{tikzpicture}
+\caption{AttritionIQ architecture. The model service produces a score, drivers, recommendations, and a risk curve that are persisted with the model version.}
+\label{fig:arch}
+\end{figure}
+\subsection{Prediction Algorithms}
+Table I lists the ten classifiers. All use standardized numeric features and a one-hot department (gender is excluded from every model), and all are implemented with scikit-learn \cite{pedregosa2011}. ``HistGB'' is histogram-binned gradient boosting, the algorithm family behind LightGBM \cite{ke2017lightgbm}. XGBoost and LightGBM adapters are registered in the code when installed but were not evaluated here.
+
+\begin{table}[t]
+\caption{Algorithms compared (hyperparameters not listed are library defaults)}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Model & Configuration \\
+\midrule
+LR & L2 logistic regression \\
+LR (balanced) & as LR with class-balanced weights \\
+Random Forest & 100 trees, min. leaf 5 \\
+Extra Trees & 100 trees, min. leaf 5, random splits \\
+Grad. Boosting & sklearn defaults (100 trees, depth 3) \\
+HistGB & 200 iterations, learning rate 0.05 \\
+HistGB (tuned) & random search over learning rate, leaves, min. leaf, L2 (5 draws, 3-fold inner CV, AUC) \\
+HistGB (calibrated) & HistGB with isotonic calibration (3-fold) \\
+MLP & two hidden layers (64, 32), early stopping \\
+Stacking & LR, RF, HistGB $\rightarrow$ LR meta-learner (3-fold) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Explanation Methods}
+Let \textit{f} be a model's risk function and \textit{$\phi$}\textsubscript{\textit{j}}(\textit{x}) the contribution of feature \textit{j}. We compare four methods over 13 features (12 numeric plus department). Shapley values are estimated by sampling permutations \textit{$\pi$} of the features and background rows \textit{b}:
+
+\begin{equation}
+\phi_j(x)=\mathbb{E}_{\pi,b}\big[f(x_{S\cup\{j\}})-f(x_S)\big]
+\end{equation}
+where \textit{S} is the set of features preceding \textit{j} in \textit{$\pi$}, and \textit{f}(\textit{x}\textsubscript{\textit{S}}) is evaluated on a hybrid input that takes the features in \textit{S} from \textit{x} and the remaining features from \textit{b}. We use 12 permutations, an interventional baseline drawn from a 25-row background sample, and probability space. The other three methods are:
+
+\begin{itemize}
+\item \textit{LIME-style:} a locally weighted ridge surrogate fitted to 300 Gaussian perturbations around \textit{x} (kernel width 0.75$\surd$\textit{d}).
+\item \textit{Occlusion:} \textit{f}(\textit{x}) minus \textit{f} evaluated after replacing feature \textit{j} with its population median or mode.
+\item \textit{Permutation importance:} AUC drop on a 30\% holdout (5 repeats).
+\end{itemize}
+Global importance is the mean $|$\textit{$\phi$}\textsubscript{\textit{j}}$|$ over 60 test employees. The \textit{reference} ranking applies the Shapley estimator to the oracle \textit{P}\textsuperscript{*} itself, and \textit{fidelity} is the Spearman correlation \textit{$\rho$} between a method's importance on a trained model and this reference. Two independent Shapley runs on the oracle agree at \textit{$\rho$} $\approx$ 0.98--0.99 (noise ceiling).
+
+\subsection{Survival Modeling}
+A discrete-time hazard model expands each employee into person-months \textit{t} = 1, $\ldots$, min(time, 12), fits a classifier of Pr(exit at \textit{t} $|$ at risk, \textit{x}, \textit{t}) with features \textit{x}, \textit{t}, and log \textit{t}, and returns the cumulative risk
+
+\begin{equation}
+F_{12}(x)=1-\prod_{t\le12}\big(1-h_t(x)\big)
+\end{equation}
+where \textit{h}\textsubscript{\textit{t}}(\textit{x}) is the predicted hazard in month \textit{t}. The binary baseline trains the same classifier on the employees whose 12-month status is known (exit within 12 months, or follow-up of at least 12 months). We evaluate on a 30\% test split restricted to known-status employees (AUC, Brier) and on all test employees against the \textit{true} 12-month risk (RMSE), using logistic regression and regularized HistGB (15 leaves, minimum leaf size 50).
+
+\subsection{Counterfactual Recommendations}
+We define four actionable edits \textit{a}: set overtime to zero; cap years since promotion at 1; add 20 training hours (cap 80); and guarantee at least two remote days. For an employee \textit{x} the estimated benefit is $\Delta$\textsubscript{\textit{a}}(\textit{x}) = \textit{f}(\textit{x}) $-$ \textit{f}(\textit{a}(\textit{x})) and the true benefit is $\Delta$\textsuperscript{*}\textsubscript{\textit{a}}(\textit{x}) = \textit{P}\textsuperscript{*}(\textit{x}) $-$ \textit{P}\textsuperscript{*}(\textit{a}(\textit{x})), since the generator is structural. For the top risk decile of a model fitted on all data we report the absolute error of the mean benefit, the mean per-employee absolute error, and the per-employee Pearson correlation for the overtime action, averaged over seeds.
+
+\subsection{Fairness Audit}
+We flag the 20\% of employees with the highest predicted risk and report the absolute true-positive-rate (TPR) gap between genders, flag rates by age band, and the TPR range across age bands \cite{hardt2016equality}. Applying the same rule to the oracle separates differences that come from the data from those introduced by models. This audit uses the earlier 10-seed linear experiment with models that \textit{include} gender as an input, a worst case relative to the deployed design.
+
+\begin{table}[t]
+\footnotesize
+\noindent\rule{\columnwidth}{0.8pt}\\[1pt]
+\textbf{Algorithm} 1. AttritionIQ Risk Scoring and Recommendation\\
+\rule{\columnwidth}{0.4pt}\\[1pt]
+\begin{tabular}{@{}p{0.98\columnwidth}@{}}
+\textbf{Input:} Employee features \textit{X}, labeled history (\textit{X}\textsubscript{train}, \textit{y}\textsubscript{train}) and time-to-exit data, candidate model set \textit{M}, background sample \textit{B} \\
+\textbf{Output:} Risk score, risk band, drivers, ranked actions, 12-month risk curve, fairness report \\
+1: START \\
+2: Exclude the protected attribute (gender) from the model features \\
+3: \textbf{For} each model \textit{m} in \textit{M} \textbf{do} \\
+\hspace*{1em}Fit \textit{m} on training data (nested 3-fold CV for tuning and stacking) \\
+\hspace*{1em}Compute holdout AUC of \textit{m} \\
+4: \textbf{End For} \\
+5: Select \textit{m}\textsuperscript{*} with highest AUC; store threshold, risk-band cut-offs, reference values, and \textit{B} \\
+6: Fit discrete-time hazard model on person-month data \\
+7: \textbf{For} each employee \textit{x} \textbf{do} \\
+\hspace*{1em}risk = \textit{m}\textsuperscript{*}(\textit{x}); band = Band(risk) \\
+\hspace*{1em}drivers = Shapley(\textit{m}\textsuperscript{*}, \textit{x}, \textit{B}) \\
+\hspace*{1em}\textbf{For} each actionable edit \textit{a} \textbf{do} gain\textsubscript{\textit{a}} = \textit{m}\textsuperscript{*}(\textit{x}) $-$ \textit{m}\textsuperscript{*}(\textit{a}(\textit{x})) \textbf{End For} \\
+\hspace*{1em}curve = cumulative risk from hazards, months 1 to 12 \\
+\hspace*{1em}Store prediction, drivers, ranked actions, model version; write audit log \\
+8: \textbf{End For} \\
+9: Flag top 20\% by risk; compare TPR and flag rates across groups \\
+10: \textbf{Return} risk, band, drivers, ranked actions, curve, fairness report \\
+11: END \\
+\end{tabular}\\[-2pt]
+\rule{\columnwidth}{0.8pt}
+\end{table}
+
+\section{Result and Analysis}
+\subsection{Experimental Setup}
+The proposed work is implemented in Python 3.12 with the scikit-learn library \cite{pedregosa2011}. All experiments use the synthetic workforces described in Section III.
+
+For each scenario and seed (0--4) we generate a workforce and obtain out-of-fold predictions by stratified 3-fold cross-validation (tuning and stacking use nested inner folds). We report AUC, PR-AUC, Brier score, expected calibration error (ECE; 10 quantile bins), and precision among the 10\% highest-risk employees (P@10\%). The oracle \textit{P}\textsuperscript{*}(\textit{x}) is scored identically and is the ceiling. Training time is measured on a single CPU core.
+
+\subsection{Prediction Accuracy}
+Tables II and III and Fig. 2 summarize the comparison (5 seeds).
+
+\textit{Linear scenario.} Logistic regression reaches AUC 0.807, within 0.005 of the oracle (0.812), and has an oracle-level Brier score (0.108 vs. 0.107). No advanced model beats it: stacking is 0.003 lower (paired difference $-$0.0025 $\pm$ 0.0011), boosting and tuned HistGB about 0.020 lower, and random forest 0.028 lower, in all five seeds. Untuned HistGB (0.765) and the MLP (0.767 $\pm$ 0.046, unstable) are weakest. When the signal is additive, extra flexibility adds variance, not accuracy.
+
+\begin{table}[t]
+\caption{Linear scenario (mean $\pm$ SD over 5 seeds, out-of-fold; bold: best non-oracle AUC)}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & AUC & PR-AUC & Brier & ECE & P@10\% \\
+\midrule
+Oracle & 0.812$\pm$0.008 & 0.488$\pm$0.017 & 0.107$\pm$0.001 & 0.009$\pm$0.003 & 0.562$\pm$0.018 \\
+LR & \textbf{0.807$\pm$0.008} & 0.479$\pm$0.016 & 0.108$\pm$0.001 & 0.010$\pm$0.003 & 0.551$\pm$0.014 \\
+LR (balanced) & 0.807$\pm$0.008 & 0.480$\pm$0.016 & 0.179$\pm$0.003 & 0.238$\pm$0.007 & 0.549$\pm$0.014 \\
+Random Forest & 0.779$\pm$0.007 & 0.430$\pm$0.019 & 0.114$\pm$0.001 & 0.021$\pm$0.003 & 0.510$\pm$0.017 \\
+Extra Trees & 0.784$\pm$0.007 & 0.436$\pm$0.017 & 0.114$\pm$0.001 & 0.028$\pm$0.004 & 0.517$\pm$0.023 \\
+Grad. Boosting & 0.788$\pm$0.009 & 0.438$\pm$0.024 & 0.113$\pm$0.001 & 0.014$\pm$0.006 & 0.513$\pm$0.031 \\
+HistGB & 0.765$\pm$0.010 & 0.401$\pm$0.021 & 0.119$\pm$0.002 & 0.046$\pm$0.004 & 0.476$\pm$0.026 \\
+HistGB (tuned) & 0.787$\pm$0.006 & 0.436$\pm$0.023 & 0.113$\pm$0.002 & 0.012$\pm$0.009 & 0.510$\pm$0.023 \\
+HistGB (calibrated) & 0.769$\pm$0.011 & 0.408$\pm$0.024 & 0.116$\pm$0.001 & 0.014$\pm$0.003 & 0.480$\pm$0.028 \\
+MLP & 0.767$\pm$0.046 & 0.411$\pm$0.054 & 0.116$\pm$0.006 & 0.022$\pm$0.019 & 0.486$\pm$0.067 \\
+Stacking & 0.805$\pm$0.007 & 0.475$\pm$0.017 & 0.110$\pm$0.001 & 0.028$\pm$0.005 & 0.549$\pm$0.019 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\textit{Non-linear scenario.} Here flexible models help. Stacking is best (AUC 0.838), followed by gradient boosting (0.836) and tuned HistGB (0.835), versus 0.820 for logistic regression. The paired gain of stacking over LR is +0.018 $\pm$ 0.002 AUC and positive in 5/5 seeds, and P@10\% rises from 0.600 to 0.652. Yet the best model remains 0.021 AUC below the oracle (0.859), so substantial signal is still missed at \textit{N} = 5,000. Tuning helps: tuned HistGB improves on untuned HistGB by 0.018 AUC (non-linear) and 0.022 (linear).
+
+\begin{table}[t]
+\caption{Non-linear scenario (mean $\pm$ SD over 5 seeds, out-of-fold; bold: best non-oracle AUC)}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & AUC & PR-AUC & Brier & ECE & P@10\% \\
+\midrule
+Oracle & 0.859$\pm$0.011 & 0.607$\pm$0.019 & 0.093$\pm$0.003 & 0.009$\pm$0.003 & 0.680$\pm$0.016 \\
+LR & 0.820$\pm$0.011 & 0.525$\pm$0.024 & 0.104$\pm$0.003 & 0.010$\pm$0.003 & 0.600$\pm$0.021 \\
+LR (balanced) & 0.819$\pm$0.011 & 0.521$\pm$0.023 & 0.172$\pm$0.005 & 0.230$\pm$0.007 & 0.594$\pm$0.021 \\
+Random Forest & 0.827$\pm$0.012 & 0.549$\pm$0.015 & 0.102$\pm$0.003 & 0.025$\pm$0.005 & 0.632$\pm$0.027 \\
+Extra Trees & 0.826$\pm$0.012 & 0.543$\pm$0.017 & 0.105$\pm$0.003 & 0.036$\pm$0.002 & 0.638$\pm$0.017 \\
+Grad. Boosting & 0.836$\pm$0.010 & 0.558$\pm$0.016 & 0.099$\pm$0.003 & 0.009$\pm$0.002 & 0.645$\pm$0.024 \\
+HistGB & 0.817$\pm$0.011 & 0.523$\pm$0.016 & 0.105$\pm$0.003 & 0.040$\pm$0.002 & 0.610$\pm$0.015 \\
+HistGB (tuned) & 0.835$\pm$0.013 & 0.558$\pm$0.027 & 0.099$\pm$0.003 & 0.014$\pm$0.007 & 0.650$\pm$0.029 \\
+HistGB (calibrated) & 0.820$\pm$0.011 & 0.534$\pm$0.016 & 0.102$\pm$0.002 & 0.012$\pm$0.002 & 0.624$\pm$0.024 \\
+MLP & 0.814$\pm$0.017 & 0.518$\pm$0.035 & 0.105$\pm$0.006 & 0.019$\pm$0.007 & 0.597$\pm$0.031 \\
+Stacking & \textbf{0.838$\pm$0.010} & 0.566$\pm$0.018 & 0.099$\pm$0.003 & 0.023$\pm$0.002 & 0.652$\pm$0.010 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\columnwidth]{figures/zoo_auc.pdf}
+\caption{Cross-validated AUC by model (mean $\pm$ SD over 5 seeds). The dashed line is the oracle.}
+\end{figure}
+\textit{Calibration and class imbalance.} Isotonic calibration cuts the ECE of HistGB from 0.046 to 0.014 (linear) and from 0.040 to 0.012 (non-linear), with a small AUC gain. Class re-weighting leaves ranking unchanged (0.807 vs. 0.807) but inflates the Brier score to 0.179 and the ECE to 0.238, so re-weighting should be avoided when probabilities drive decisions.
+
+\textit{Cost.} Training on one core takes 0.06 s for LR, 7.4 s for stacking, and 10.1 s for tuned HistGB (3-fold CV), i.e., roughly 125--170 times more than LR.
+
+\subsection{Explanation Fidelity}
+Table IV reports Spearman fidelity to the oracle's Shapley ranking (5 seeds, 60 employees each). All four methods recover the reference ranking reasonably well (\textit{$\rho$} = 0.78--0.94 across cells), but none reaches the noise ceiling (0.98--0.99). Averaged over models, Shapley values are highest in both scenarios (0.85 linear, 0.88 non-linear), followed by permutation importance (0.83, 0.87), the LIME-style surrogate (0.84, 0.86), and occlusion (0.81, 0.81). Shapley values are strongest for the boosted model (0.89 and 0.94), whereas permutation importance is strongest for LR in the linear scenario (0.88). Pooled top-3 overlap with the reference is 0.87 for permutation importance, 0.82 for Shapley, 0.76 for occlusion, and 0.73 for the LIME-style surrogate. The gaps among the leading methods are small relative to the sample (5 seeds), so we do not claim a strict ordering, but occlusion is consistently the weakest because it ignores interactions and depends on the chosen reference value. With 12 permutations, the mean absolute efficiency error of the Shapley estimates is 0.041 in risk, so individual-level use needs more permutations (the deployed service uses 20).
+
+\begin{table}[t]
+\caption{Explanation fidelity: Spearman correlation between each method's importance and the oracle Shapley reference (mean over 5 seeds; HGB = HistGB)}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Linear} & \multicolumn{3}{c}{Non-linear} \\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Method & LR & RF & HGB & LR & RF & HGB \\
+\midrule
+Shapley & 0.84 & 0.82 & 0.89 & 0.82 & 0.88 & 0.94 \\
+LIME-style & 0.83 & 0.83 & 0.85 & 0.83 & 0.86 & 0.89 \\
+Occlusion & 0.80 & 0.83 & 0.80 & 0.81 & 0.83 & 0.79 \\
+Permutation & 0.88 & 0.78 & 0.84 & 0.82 & 0.90 & 0.89 \\
+Reference noise ceiling & \multicolumn{3}{c}{0.98} & \multicolumn{3}{c}{0.99} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Survival Versus Binary Modeling}
+Table V shows that survival modeling does \textit{not} improve ranking: AUC at 12 months is 0.843 vs. 0.842 (LR, linear), 0.851 vs. 0.850 (LR, non-linear), and likewise for HistGB. Its advantage is in probability accuracy and information use. For logistic hazards the RMSE against the true 12-month risk falls from 0.043 to 0.028 in the linear scenario (35\%) and from 0.120 to 0.114 in the non-linear one, because the model uses employees that the binary baseline must drop (16.5\% of training employees on average). For HistGB the RMSE is essentially unchanged (0.088 for both in the linear scenario; 0.092 binary vs. 0.094 survival in the non-linear one), and regularized HistGB underperforms LR in the linear scenario (0.815--0.817 vs. 0.842) because of limited training data (about 3,500 employees). The survival model also produces a full monthly risk curve, which a binary label cannot.
+
+\begin{table}[t]
+\caption{12-month risk: AUC on known-status test employees and RMSE against the true risk (mean $\pm$ SD over 5 seeds)}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Linear} & \multicolumn{2}{c}{Non-linear} \\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & AUC12 & RMSE & AUC12 & RMSE \\
+\midrule
+Oracle & 0.845$\pm$0.011 & -- & 0.890$\pm$0.007 & -- \\
+Binary LR & 0.842$\pm$0.011 & 0.043$\pm$0.006 & 0.850$\pm$0.017 & 0.120$\pm$0.002 \\
+Survival LR & 0.843$\pm$0.011 & 0.028$\pm$0.006 & 0.851$\pm$0.018 & 0.114$\pm$0.004 \\
+Binary HistGB & 0.815$\pm$0.015 & 0.088$\pm$0.006 & 0.867$\pm$0.013 & 0.092$\pm$0.004 \\
+Survival HistGB & 0.817$\pm$0.013 & 0.088$\pm$0.009 & 0.868$\pm$0.010 & 0.094$\pm$0.005 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Counterfactual Recommendation Accuracy}
+Table VI compares estimated and true intervention benefits for the top risk decile. In the linear scenario the correctly specified LR is most accurate (error of the mean benefit 0.008, per-employee error 0.010, overtime correlation \textit{r} = 0.996) and every model ranks the four actions as the truth does (Kendall \textit{$\tau$} = 1.0). In the non-linear scenario errors increase for all models. Boosting and tuned HistGB give smaller errors of the mean benefit (0.012, 0.015) than LR (0.022) and higher per-employee agreement for the overtime effect (\textit{r} = 0.91, 0.89 vs. 0.87), consistent with their ability to represent the overtime--satisfaction interaction. Action rankings are slightly less reliable (\textit{$\tau$} = 0.93 for LR, boosting, and tuned HistGB; 0.87 for stacking).
+
+The key finding is that \textit{stacking, the most accurate predictor in the non-linear scenario, gives the least accurate benefit estimates} (mean-benefit errors 0.030 and 0.034 in the two scenarios, roughly 1.5--4 times those of the other models). A model can rank employees well and still respond poorly to hypothetical edits of individual features, so counterfactual outputs need separate validation rather than inheriting trust from AUC.
+
+\begin{table}[t]
+\caption{Recommendation accuracy for the top risk decile (mean over 5 seeds). Err.: absolute error of the mean benefit; Emp.: mean per-employee absolute error; r: per-employee correlation for the overtime action}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Linear} & \multicolumn{3}{c}{Non-linear} \\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Err. & Emp. & r & Err. & Emp. & r \\
+\midrule
+LR & 0.0084 & 0.010 & 1.00 & 0.0225 & 0.035 & 0.87 \\
+Grad. Boosting & 0.0122 & 0.040 & 0.90 & 0.0121 & 0.041 & 0.91 \\
+HistGB (tuned) & 0.0133 & 0.042 & 0.88 & 0.0151 & 0.044 & 0.89 \\
+Stacking & 0.0303 & 0.034 & 0.97 & 0.0336 & 0.053 & 0.89 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Fairness Audit}
+Table VII shows that the gender TPR gap is small for both models (0.034 $\pm$ 0.031 for LR; 0.035 $\pm$ 0.019 for GB) and of the same size as the oracle's (0.030 $\pm$ 0.026), so it reflects sampling noise rather than systematic gender bias. The age gap is large: the flag rate falls from about 32\% for employees under 30 to 10\% for those 45 and older, and the TPR range across bands is 0.28 $\pm$ 0.06 for LR. The oracle reproduces it (0.272 $\pm$ 0.058) because age is a true driver and the fixed 20\% flagging budget concentrates on younger, higher-risk employees. The disparity is therefore inherited from the data-generating process rather than amplified by the models. Whether to equalize error rates across age bands is a policy and legal decision, and this audit supplies evidence for it.
+
+\begin{table}[t]
+\caption{Fairness audit when flagging the top 20\% by risk (mean $\pm$ SD over 10 seeds, linear scenario, models including gender). Age columns: attrition rate for the true-rate row, flag rate otherwise. $\Delta$TPR: absolute gender gap and range across age bands}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & $<$30 & 30--45 & 45+ & $\Delta$TPR gender & $\Delta$TPR age \\
+\midrule
+True rate & 0.229$\pm$0.019 & 0.166$\pm$0.007 & 0.103$\pm$0.007 & -- & -- \\
+Oracle (true risk) & 0.330$\pm$0.014 & 0.204$\pm$0.005 & 0.095$\pm$0.010 & 0.030$\pm$0.026 & 0.272$\pm$0.058 \\
+LR & 0.325$\pm$0.021 & 0.206$\pm$0.007 & 0.095$\pm$0.010 & 0.034$\pm$0.031 & 0.281$\pm$0.061 \\
+Grad. Boosting & 0.323$\pm$0.024 & 0.205$\pm$0.009 & 0.099$\pm$0.014 & 0.035$\pm$0.019 & 0.266$\pm$0.077 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Discussion}
+\textit{Which algorithm to deploy.} Complexity should be earned. With additive structure a calibrated linear model matched the ceiling and beat every ensemble in every seed, while with interactions and non-linearities stacking and tuned boosting gained about 0.015--0.018 AUC at 125--170 times the training cost. Because real data are unlikely to be purely additive, the platform trains a small set of candidates and selects by holdout AUC, but the recommendation finding argues for also checking counterfactual behavior, for example on simulated data with known effects, before exposing recommendations from the winning model.
+
+\textit{Explanations and survival.} Shapley values were a good default, particularly for boosted models, and the cheaper occlusion method was least faithful. Survival modeling is valuable when follow-up is uneven: it improves probability accuracy for logistic hazards, uses censored employees, and yields a risk curve, but it should not be expected to improve ranking.
+
+\textit{Responsible use.} Attrition scores are decision support, not decisions, and should not be used for discipline, termination, or compensation. Excluding the protected attribute is inexpensive but does not remove proxy effects, so the platform retains it for monitoring. Predictions about a person are sensitive data under many privacy regimes, so access control, retention limits, and deletion workflows are part of the design.
+
+\subsection{Limitations}
+(i) All results come from synthetic generators with simple additive-logistic cores; behavior on real, confounded, noisy data may differ substantially, and replication on real organizational data is essential. (ii) The ``true'' intervention effect assumes the structural coefficients are causal; real interventions have unobserved confounders and behavioral responses, and the estimates here are associational. (iii) We used 5 seeds and 3-fold cross-validation for the algorithm comparison and a small tuning budget (5 random configurations), and we implemented the Shapley, LIME-style, and histogram-boosting methods ourselves in scikit-learn and NumPy; we did not evaluate the XGBoost, LightGBM, SHAP, LIME, or lifelines packages, and results may differ slightly from those implementations. (iv) Survival evaluation assumes independent censoring and a smooth monthly hazard. (v) The fairness audit covers gender, age, and department with one flagging rule and comes from the earlier linear 10-seed experiment. (vi) We do not report latency or load testing of the service, and related-work coverage of HR-analytics studies is limited to methodological references.
+
+
+\section{Conclusion}
+AttritionIQ couples attrition prediction with advanced ensembles, Shapley explanations, survival risk curves, recommendations, and a fairness audit in a deployable service. Using generators with known structure, we found that a calibrated linear model reaches the oracle ceiling when effects are additive; that stacking and tuned boosting give a consistent but bounded gain (+0.015 to +0.018 AUC, still 0.021 below the oracle) when effects are non-linear; that isotonic calibration, but not class re-weighting, preserves probability quality; that Shapley-based explanations recover true drivers best on average (\textit{$\rho$} = 0.85--0.88) while occlusion is weakest; that survival modeling improves probability accuracy but not ranking; and that the best predictor is not necessarily the best source of recommendations. Future work includes replication on real data with randomized interventions, evaluation of the SHAP, LightGBM, and XGBoost implementations, causal-inference methods for heterogeneous intervention effects, and drift monitoring for deployed models.
+
+
+\begin{thebibliography}{99}
+\bibitem{ibmhr} ``IBM HR Analytics Employee Attrition \& Performance,'' Kaggle dataset. [Online]. Available: https://www.kaggle.com
+\bibitem{fallucchi2020} F. Fallucchi, M. Coladangelo, R. Giuliano, and E. W. De Luca, ``Predicting employee attrition using machine learning techniques,'' \textit{Computers}, vol. 9, no. 4, Art. no. 86, 2020, doi: 10.3390/computers9040086.
+\bibitem{najafi2021} S. Najafi-Zangeneh, N. Shams-Gharneh, A. Arjomandi-Nezhad, and S. Hashemkhani Zolfani, ``An improved machine learning-based employees attrition prediction framework with emphasis on feature selection,'' \textit{Mathematics}, vol. 9, no. 11, Art. no. 1226, 2021.
+\bibitem{aldarraji2021} S. Al-Darraji, D. G. Honi, F. Fallucchi, A. I. Abdulsada, R. Giuliano, and H. A. Abdulmalik, ``Employee attrition prediction using deep neural networks,'' \textit{Computers}, vol. 10, no. 11, Art. no. 141, 2021.
+\bibitem{alsheref2022} F. K. Alsheref, I. E. Fattoh, and W. M. Ead, ``Automated prediction of employee attrition using ensemble model based on machine learning algorithms,'' \textit{Comput. Intell. Neurosci.}, vol. 2022, Art. no. 7728668, 2022, doi: 10.1155/2022/7728668.
+\bibitem{jain2020} P. K. Jain, M. Jain, and R. Pamula, ``Explaining and predicting employees' attrition: A machine learning approach,'' \textit{SN Appl. Sci.}, vol. 2, no. 4, 2020, doi: 10.1007/s42452-020-2519-4.
+\bibitem{mohbey2019} K. K. Mohbey, ``Employee's attrition prediction using survival analysis and Cox proportional hazard model,'' \textit{J. Inf. Technol. Comput. Eng. (JITCE)}, vol. 3, no. 2, 2019.
+\bibitem{breiman2001rf} L. Breiman, ``Random forests,'' \textit{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{geurts2006extra} P. Geurts, D. Ernst, and L. Wehenkel, ``Extremely randomized trees,'' \textit{Mach. Learn.}, vol. 63, no. 1, pp. 3--42, 2006.
+\bibitem{friedman2001gbm} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \textit{Ann. Statist.}, vol. 29, no. 5, pp. 1189--1232, 2001.
+\bibitem{chen2016xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 785--794.
+\bibitem{ke2017lightgbm} G. Ke \textit{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 30, 2017.
+\bibitem{wolpert1992stacked} D. H. Wolpert, ``Stacked generalization,'' \textit{Neural Netw.}, vol. 5, no. 2, pp. 241--259, 1992.
+\bibitem{niculescu2005calibration} A. Niculescu-Mizil and R. Caruana, ``Predicting good probabilities with supervised learning,'' in \textit{Proc. 22nd Int. Conf. Mach. Learn. (ICML)}, 2005, pp. 625--632.
+\bibitem{saito2015pr} T. Saito and M. Rehmsmeier, ``The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,'' \textit{PLoS ONE}, vol. 10, no. 3, Art. no. e0118432, 2015.
+\bibitem{ribeiro2016lime} M. T. Ribeiro, S. Singh, and C. Guestrin, ```Why should I trust you?': Explaining the predictions of any classifier,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 1135--1144.
+\bibitem{lundberg2017shap} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 30, 2017.
+\bibitem{shapley1953} L. S. Shapley, ``A value for n-person games,'' in \textit{Contributions to the Theory of Games}, vol. II. Princeton, NJ, USA: Princeton Univ. Press, 1953, pp. 307--317.
+\bibitem{strumbelj2014} E. \v{S}trumbelj and I. Kononenko, ``Explaining prediction models and individual predictions with feature contributions,'' \textit{Knowl. Inf. Syst.}, vol. 41, no. 3, pp. 647--665, 2014.
+\bibitem{fisher2019mcr} A. Fisher, C. Rudin, and F. Dominici, ``All models are wrong, but many are useful: Learning a variable's importance by studying an entire class of prediction models simultaneously,'' \textit{J. Mach. Learn. Res.}, vol. 20, no. 177, pp. 1--81, 2019.
+\bibitem{doshi2017rigorous} F. Doshi-Velez and B. Kim, ``Towards a rigorous science of interpretable machine learning,'' 2017, arXiv:1702.08608.
+\bibitem{wachter2017counterfactual} S. Wachter, B. Mittelstadt, and C. Russell, ``Counterfactual explanations without opening the black box: Automated decisions and the GDPR,'' \textit{Harvard J. Law Technol.}, vol. 31, no. 2, pp. 841--887, 2018.
+\bibitem{mothilal2020dice} R. K. Mothilal, A. Sharma, and C. Tan, ``Explaining machine learning classifiers through diverse counterfactual explanations,'' in \textit{Proc. ACM Conf. Fairness, Accountability, Transparency (FAT\textsuperscript{*})}, 2020, pp. 607--617.
+\bibitem{cox1972} D. R. Cox, ``Regression models and life-tables,'' \textit{J. Roy. Statist. Soc. B}, vol. 34, no. 2, pp. 187--220, 1972.
+\bibitem{singer2003} J. D. Singer and J. B. Willett, \textit{Applied Longitudinal Data Analysis: Modeling Change and Event Occurrence}. New York, NY, USA: Oxford Univ. Press, 2003.
+\bibitem{hardt2016equality} M. Hardt, E. Price, and N. Srebro, ``Equality of opportunity in supervised learning,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 29, 2016.
+\bibitem{dwork2012fairness} C. Dwork, M. Hardt, T. Pitassi, O. Reingold, and R. Zemel, ``Fairness through awareness,'' in \textit{Proc. 3rd Innov. Theor. Comput. Sci. Conf.}, 2012, pp. 214--226.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+\end{document}

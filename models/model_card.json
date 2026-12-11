@@ -1,0 +1,37 @@
+{
+  "version": "lr-202612111329",
+  "threshold": 0.2550193252208056,
+  "band_cuts": [
+    0.1759354761478316,
+    0.38896683323594533
+  ],
+  "reference": {
+    "department": "Engineering",
+    "age": 38.0,
+    "job_level": 2.0,
+    "tenure_years": 4.6,
+    "monthly_income": 6040.5,
+    "overtime": 0.0,
+    "satisfaction": 3.0,
+    "performance": 3.0,
+    "years_since_promotion": 2.2,
+    "distance_km": 6.9,
+    "num_prev_companies": 2.0,
+    "training_hours": 25.0,
+    "remote_days": 3.0
+  },
+  "metrics": {
+    "holdout_auc": 0.8004,
+    "holdout_pr_auc": 0.4824,
+    "base_rate": 0.1564,
+    "n_train": 3750,
+    "candidates": {
+      "LR": 0.8004,
+      "Grad. Boosting": 0.7812,
+      "HistGB": 0.7486,
+      "HistGB (tuned)": 0.7728,
+      "Stacking": 0.7946
+    },
+    "selected": "LR"
+  }
+}

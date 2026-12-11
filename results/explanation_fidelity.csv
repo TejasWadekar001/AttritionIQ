@@ -1,0 +1,4 @@
+,spearman,p
+LogReg,0.9489,0.0
+RandomForest,0.9595,0.0
+GradBoost,0.9348,0.0

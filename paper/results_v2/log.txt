@@ -1,0 +1,173 @@
+surv ['linear', 1] {'Oracle': 0.851, 'Binary LR': 0.849, 'Survival LR': 0.85, 'Binary HistGB': 0.813, 'Survival HistGB': 0.818}
+surv ['linear', 2] {'Oracle': 0.858, 'Binary LR': 0.854, 'Survival LR': 0.853, 'Binary HistGB': 0.839, 'Survival HistGB': 0.836}
+surv ['linear', 3] {'Oracle': 0.841, 'Binary LR': 0.84, 'Survival LR': 0.841, 'Binary HistGB': 0.809, 'Survival HistGB': 0.818}
+surv ['linear', 4] {'Oracle': 0.846, 'Binary LR': 0.843, 'Survival LR': 0.845, 'Binary HistGB': 0.818, 'Survival HistGB': 0.816}
+surv ['nonlinear', 1] {'Oracle': 0.898, 'Binary LR': 0.865, 'Survival LR': 0.865, 'Binary HistGB': 0.874, 'Survival HistGB': 0.869}
+surv ['nonlinear', 2] {'Oracle': 0.895, 'Binary LR': 0.863, 'Survival LR': 0.864, 'Binary HistGB': 0.887, 'Survival HistGB': 0.883}
+surv ['nonlinear', 3] {'Oracle': 0.884, 'Binary LR': 0.856, 'Survival LR': 0.858, 'Binary HistGB': 0.859, 'Survival HistGB': 0.858}
+surv ['nonlinear', 4] {'Oracle': 0.891, 'Binary LR': 0.845, 'Survival LR': 0.846, 'Binary HistGB': 0.856, 'Survival HistGB': 0.87}
+explain ['linear', 1, 'LR'] {'Shapley': 0.83, 'Occlusion': 0.8, 'LIME-style': 0.74, 'Permutation': 0.87}
+explain ['linear', 1, 'Random Forest'] {'Shapley': 0.86, 'Occlusion': 0.95, 'LIME-style': 0.77, 'Permutation': 0.73}
+explain ['linear', 1, 'HistGB'] {'Shapley': 0.93, 'Occlusion': 0.95, 'LIME-style': 0.92, 'Permutation': 0.8}
+explain ['linear', 2, 'LR'] {'Shapley': 0.93, 'Occlusion': 0.93, 'LIME-style': 0.91, 'Permutation': 0.87}
+explain ['linear', 2, 'Random Forest'] {'Shapley': 0.72, 'Occlusion': 0.81, 'LIME-style': 0.76, 'Permutation': 0.78}
+explain ['linear', 2, 'HistGB'] {'Shapley': 0.88, 'Occlusion': 0.79, 'LIME-style': 0.76, 'Permutation': 0.84}
+explain ['linear', 3, 'LR'] {'Shapley': 0.83, 'Occlusion': 0.83, 'LIME-style': 0.87, 'Permutation': 0.96}
+explain ['linear', 3, 'Random Forest'] {'Shapley': 0.84, 'Occlusion': 0.87, 'LIME-style': 0.84, 'Permutation': 0.78}
+explain ['linear', 3, 'HistGB'] {'Shapley': 0.89, 'Occlusion': 0.72, 'LIME-style': 0.8, 'Permutation': 0.85}
+explain ['linear', 4, 'LR'] {'Shapley': 0.8, 'Occlusion': 0.74, 'LIME-style': 0.85, 'Permutation': 0.87}
+explain ['linear', 4, 'Random Forest'] {'Shapley': 0.74, 'Occlusion': 0.8, 'LIME-style': 0.9, 'Permutation': 0.91}
+explain ['linear', 4, 'HistGB'] {'Shapley': 0.85, 'Occlusion': 0.88, 'LIME-style': 0.96, 'Permutation': 0.91}
+explain ['nonlinear', 1, 'LR'] {'Shapley': 0.88, 'Occlusion': 0.9, 'LIME-style': 0.92, 'Permutation': 0.8}
+explain ['nonlinear', 1, 'Random Forest'] {'Shapley': 0.94, 'Occlusion': 0.85, 'LIME-style': 0.93, 'Permutation': 0.86}
+explain ['nonlinear', 1, 'HistGB'] {'Shapley': 0.93, 'Occlusion': 0.8, 'LIME-style': 0.94, 'Permutation': 0.86}
+explain ['nonlinear', 2, 'LR'] {'Shapley': 0.91, 'Occlusion': 0.91, 'LIME-style': 0.87, 'Permutation': 0.92}
+explain ['nonlinear', 2, 'Random Forest'] {'Shapley': 0.91, 'Occlusion': 0.8, 'LIME-style': 0.91, 'Permutation': 0.93}
+explain ['nonlinear', 2, 'HistGB'] {'Shapley': 0.98, 'Occlusion': 0.9, 'LIME-style': 0.91, 'Permutation': 0.96}
+explain ['nonlinear', 3, 'LR'] {'Shapley': 0.87, 'Occlusion': 0.82, 'LIME-style': 0.91, 'Permutation': 0.93}
+explain ['nonlinear', 3, 'Random Forest'] {'Shapley': 0.95, 'Occlusion': 0.87, 'LIME-style': 0.88, 'Permutation': 0.92}
+explain ['nonlinear', 3, 'HistGB'] {'Shapley': 0.95, 'Occlusion': 0.77, 'LIME-style': 0.93, 'Permutation': 0.9}
+explain ['nonlinear', 4, 'LR'] {'Shapley': 0.68, 'Occlusion': 0.68, 'LIME-style': 0.68, 'Permutation': 0.73}
+explain ['nonlinear', 4, 'Random Forest'] {'Shapley': 0.66, 'Occlusion': 0.7, 'LIME-style': 0.7, 'Permutation': 0.83}
+explain ['nonlinear', 4, 'HistGB'] {'Shapley': 0.92, 'Occlusion': 0.69, 'LIME-style': 0.8, 'Permutation': 0.77}
+recs ['linear', 0, 'LR']
+recs ['linear', 0, 'Grad. Boosting']
+recs ['linear', 0, 'HistGB (tuned)']
+recs ['linear', 0, 'Stacking']
+recs ['linear', 1, 'LR']
+recs ['linear', 1, 'Grad. Boosting']
+recs ['linear', 1, 'HistGB (tuned)']
+recs ['linear', 1, 'Stacking']
+recs ['linear', 2, 'LR']
+recs ['linear', 2, 'Grad. Boosting']
+recs ['linear', 2, 'HistGB (tuned)']
+recs ['linear', 2, 'Stacking']
+recs ['linear', 3, 'LR']
+recs ['linear', 3, 'Grad. Boosting']
+recs ['linear', 3, 'HistGB (tuned)']
+recs ['linear', 3, 'Stacking']
+recs ['linear', 4, 'LR']
+recs ['linear', 4, 'Grad. Boosting']
+recs ['linear', 4, 'HistGB (tuned)']
+recs ['linear', 4, 'Stacking']
+recs ['nonlinear', 0, 'LR']
+recs ['nonlinear', 0, 'Grad. Boosting']
+recs ['nonlinear', 0, 'HistGB (tuned)']
+recs ['nonlinear', 0, 'Stacking']
+recs ['nonlinear', 1, 'LR']
+recs ['nonlinear', 1, 'Grad. Boosting']
+recs ['nonlinear', 1, 'HistGB (tuned)']
+recs ['nonlinear', 1, 'Stacking']
+recs ['nonlinear', 2, 'LR']
+recs ['nonlinear', 2, 'Grad. Boosting']
+recs ['nonlinear', 2, 'HistGB (tuned)']
+recs ['nonlinear', 2, 'Stacking']
+recs ['nonlinear', 3, 'LR']
+recs ['nonlinear', 3, 'Grad. Boosting']
+recs ['nonlinear', 3, 'HistGB (tuned)']
+recs ['nonlinear', 3, 'Stacking']
+recs ['nonlinear', 4, 'LR']
+recs ['nonlinear', 4, 'Grad. Boosting']
+recs ['nonlinear', 4, 'HistGB (tuned)']
+recs ['nonlinear', 4, 'Stacking']
+zoo ['linear', 0, 'LR'] 0.1
+zoo ['linear', 0, 'LR (balanced)'] 0.1
+zoo ['linear', 0, 'Random Forest'] 1.0
+zoo ['linear', 0, 'Extra Trees'] 0.6
+zoo ['linear', 0, 'Grad. Boosting'] 1.3
+zoo ['linear', 0, 'HistGB'] 1.1
+zoo ['linear', 0, 'HistGB (tuned)'] 9.9
+zoo ['linear', 0, 'HistGB (calibrated)'] 3.1
+zoo ['linear', 0, 'MLP'] 0.8
+zoo ['linear', 0, 'Stacking'] 7.8
+zoo ['linear', 1, 'LR'] 0.1
+zoo ['linear', 1, 'LR (balanced)'] 0.1
+zoo ['linear', 1, 'Random Forest'] 1.0
+zoo ['linear', 1, 'Extra Trees'] 0.7
+zoo ['linear', 1, 'Grad. Boosting'] 1.6
+zoo ['linear', 1, 'HistGB'] 1.1
+zoo ['linear', 1, 'HistGB (tuned)'] 9.7
+zoo ['linear', 1, 'HistGB (calibrated)'] 3.1
+zoo ['linear', 1, 'MLP'] 0.5
+zoo ['linear', 1, 'Stacking'] 7.1
+zoo ['linear', 2, 'LR'] 0.1
+zoo ['linear', 2, 'LR (balanced)'] 0.1
+zoo ['linear', 2, 'Random Forest'] 1.0
+zoo ['linear', 2, 'Extra Trees'] 0.7
+zoo ['linear', 2, 'Grad. Boosting'] 1.3
+zoo ['linear', 2, 'HistGB'] 1.1
+zoo ['linear', 2, 'HistGB (tuned)'] 10.6
+zoo ['linear', 2, 'HistGB (calibrated)'] 3.1
+zoo ['linear', 2, 'MLP'] 0.5
+zoo ['linear', 2, 'Stacking'] 7.7
+zoo ['linear', 3, 'LR'] 0.1
+zoo ['linear', 3, 'LR (balanced)'] 0.1
+zoo ['linear', 3, 'Random Forest'] 1.2
+zoo ['linear', 3, 'Extra Trees'] 0.8
+zoo ['linear', 3, 'Grad. Boosting'] 1.4
+zoo ['linear', 3, 'HistGB'] 1.0
+zoo ['linear', 3, 'HistGB (tuned)'] 10.3
+zoo ['linear', 3, 'HistGB (calibrated)'] 3.1
+zoo ['linear', 3, 'MLP'] 0.9
+zoo ['linear', 3, 'Stacking'] 7.5
+zoo ['linear', 4, 'LR'] 0.1
+zoo ['linear', 4, 'LR (balanced)'] 0.1
+zoo ['linear', 4, 'Random Forest'] 1.1
+zoo ['linear', 4, 'Extra Trees'] 0.7
+zoo ['linear', 4, 'Grad. Boosting'] 1.5
+zoo ['linear', 4, 'HistGB'] 1.1
+zoo ['linear', 4, 'HistGB (tuned)'] 9.9
+zoo ['linear', 4, 'HistGB (calibrated)'] 3.4
+zoo ['linear', 4, 'MLP'] 0.7
+zoo ['linear', 4, 'Stacking'] 7.2
+zoo ['nonlinear', 0, 'LR'] 0.1
+zoo ['nonlinear', 0, 'LR (balanced)'] 0.1
+zoo ['nonlinear', 0, 'Random Forest'] 1.0
+zoo ['nonlinear', 0, 'Extra Trees'] 0.6
+zoo ['nonlinear', 0, 'Grad. Boosting'] 1.4
+zoo ['nonlinear', 0, 'HistGB'] 1.2
+zoo ['nonlinear', 0, 'HistGB (tuned)'] 9.3
+zoo ['nonlinear', 0, 'HistGB (calibrated)'] 3.2
+zoo ['nonlinear', 0, 'MLP'] 1.0
+zoo ['nonlinear', 0, 'Stacking'] 7.3
+zoo ['nonlinear', 1, 'LR'] 0.1
+zoo ['nonlinear', 1, 'LR (balanced)'] 0.1
+zoo ['nonlinear', 1, 'Random Forest'] 1.0
+zoo ['nonlinear', 1, 'Extra Trees'] 0.6
+zoo ['nonlinear', 1, 'Grad. Boosting'] 1.4
+zoo ['nonlinear', 1, 'HistGB'] 1.1
+zoo ['nonlinear', 1, 'HistGB (tuned)'] 9.2
+zoo ['nonlinear', 1, 'HistGB (calibrated)'] 3.2
+zoo ['nonlinear', 1, 'MLP'] 0.9
+zoo ['nonlinear', 1, 'Stacking'] 7.5
+zoo ['nonlinear', 2, 'LR'] 0.1
+zoo ['nonlinear', 2, 'LR (balanced)'] 0.1
+zoo ['nonlinear', 2, 'Random Forest'] 1.0
+zoo ['nonlinear', 2, 'Extra Trees'] 0.6
+zoo ['nonlinear', 2, 'Grad. Boosting'] 1.4
+zoo ['nonlinear', 2, 'HistGB'] 1.2
+zoo ['nonlinear', 2, 'HistGB (tuned)'] 11.1
+zoo ['nonlinear', 2, 'HistGB (calibrated)'] 3.0
+zoo ['nonlinear', 2, 'MLP'] 0.9
+zoo ['nonlinear', 2, 'Stacking'] 7.3
+zoo ['nonlinear', 3, 'LR'] 0.1
+zoo ['nonlinear', 3, 'LR (balanced)'] 0.1
+zoo ['nonlinear', 3, 'Random Forest'] 1.0
+zoo ['nonlinear', 3, 'Extra Trees'] 0.7
+zoo ['nonlinear', 3, 'Grad. Boosting'] 1.4
+zoo ['nonlinear', 3, 'HistGB'] 1.1
+zoo ['nonlinear', 3, 'HistGB (tuned)'] 9.6
+zoo ['nonlinear', 3, 'HistGB (calibrated)'] 3.1
+zoo ['nonlinear', 3, 'MLP'] 0.6
+zoo ['nonlinear', 3, 'Stacking'] 8.1
+zoo ['nonlinear', 4, 'LR'] 0.1
+zoo ['nonlinear', 4, 'LR (balanced)'] 0.1
+zoo ['nonlinear', 4, 'Random Forest'] 1.1
+zoo ['nonlinear', 4, 'Extra Trees'] 0.7
+zoo ['nonlinear', 4, 'Grad. Boosting'] 1.6
+zoo ['nonlinear', 4, 'HistGB'] 1.2
+zoo ['nonlinear', 4, 'HistGB (tuned)'] 10.2
+zoo ['nonlinear', 4, 'HistGB (calibrated)'] 3.3
+zoo ['nonlinear', 4, 'MLP'] 0.9
+zoo ['nonlinear', 4, 'Stacking'] 7.6
+DONE all

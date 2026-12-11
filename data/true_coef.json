@@ -1,0 +1,14 @@
+{
+  "satisfaction": -0.8,
+  "overtime": 0.7,
+  "years_since_promotion": 0.5,
+  "monthly_income": -0.4,
+  "num_prev_companies": 0.35,
+  "tenure_years": -0.3,
+  "distance_km": 0.25,
+  "training_hours": -0.2,
+  "remote_days": -0.2,
+  "age": -0.2,
+  "performance": 0.0,
+  "job_level": 0.0
+}

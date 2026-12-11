@@ -1,0 +1,6 @@
+data/
+models/
+*.db
+__pycache__/
+.env
+results/

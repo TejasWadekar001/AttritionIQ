@@ -1,0 +1,4 @@
+model,auc,pr_auc,brier,f1,threshold
+LogReg,0.8025,0.4838,0.1052,0.4897,0.2498
+RandomForest,0.7708,0.4305,0.1114,0.4539,0.2321
+GradBoost,0.7818,0.44,0.1094,0.4597,0.245

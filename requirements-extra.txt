@@ -1,0 +1,6 @@
+# Optional extras (auto-registered in app/zoo.py if installed; not required)
+xgboost
+lightgbm
+shap
+lime
+lifelines

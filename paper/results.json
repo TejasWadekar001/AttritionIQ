@@ -1,0 +1,165 @@
+{
+ "perf": {
+  "Grad. Boosting": {
+   "auc_mean": 0.7898,
+   "auc_std": 0.0084,
+   "pr_mean": 0.4442,
+   "pr_std": 0.0233,
+   "brier_mean": 0.1122,
+   "brier_std": 0.0028,
+   "p10_mean": 0.517,
+   "p10_std": 0.0305
+  },
+  "LogReg": {
+   "auc_mean": 0.8091,
+   "auc_std": 0.0061,
+   "pr_mean": 0.4831,
+   "pr_std": 0.0199,
+   "brier_mean": 0.1078,
+   "brier_std": 0.0024,
+   "p10_mean": 0.557,
+   "p10_std": 0.0254
+  },
+  "LogReg (no gender)": {
+   "auc_mean": 0.8092,
+   "auc_std": 0.006,
+   "pr_mean": 0.4832,
+   "pr_std": 0.0203,
+   "brier_mean": 0.1078,
+   "brier_std": 0.0024,
+   "p10_mean": 0.5546,
+   "p10_std": 0.0236
+  },
+  "Oracle": {
+   "auc_mean": 0.813,
+   "auc_std": 0.0062,
+   "pr_mean": 0.4903,
+   "pr_std": 0.0211,
+   "brier_mean": 0.1071,
+   "brier_std": 0.0026,
+   "p10_mean": 0.5646,
+   "p10_std": 0.0247
+  },
+  "Random Forest": {
+   "auc_mean": 0.7806,
+   "auc_std": 0.0079,
+   "pr_mean": 0.4344,
+   "pr_std": 0.0223,
+   "brier_mean": 0.1134,
+   "brier_std": 0.0031,
+   "p10_mean": 0.5086,
+   "p10_std": 0.0258
+  }
+ },
+ "fid": {
+  "Grad. Boosting": {
+   "mean": 0.8956,
+   "std": 0.0529,
+   "min": 0.8043
+  },
+  "LogReg": {
+   "mean": 0.9094,
+   "std": 0.0464,
+   "min": 0.836
+  },
+  "LogReg (no gender)": {
+   "mean": 0.909,
+   "std": 0.0489,
+   "min": 0.836
+  },
+  "Random Forest": {
+   "mean": 0.8364,
+   "std": 0.0789,
+   "min": 0.7302
+  }
+ },
+ "agree": {
+  "LogReg": {
+   "mae": 0.008460333734044877,
+   "tau": 1.0,
+   "top1": 1.0
+  },
+  "Grad. Boosting": {
+   "mae": 0.013006969192313016,
+   "tau": 1.0,
+   "top1": 1.0
+  }
+ },
+ "fair": {
+  "Grad. Boosting": {
+   "seed": 4.5,
+   "flag_<30": 0.3226,
+   "flag_30-45": 0.2048,
+   "flag_45+": 0.0987,
+   "tpr_gender": 0.0352,
+   "tpr_age": 0.2662
+  },
+  "LogReg": {
+   "seed": 4.5,
+   "flag_<30": 0.3247,
+   "flag_30-45": 0.2057,
+   "flag_45+": 0.0952,
+   "tpr_gender": 0.0339,
+   "tpr_age": 0.2813
+  },
+  "True rate": {
+   "seed": 4.5,
+   "flag_<30": 0.2286,
+   "flag_30-45": 0.1659,
+   "flag_45+": 0.1026,
+   "tpr_gender": NaN,
+   "tpr_age": NaN
+  }
+ },
+ "rec": [
+  {
+   "action": "+20h training",
+   "model": "Grad. Boosting",
+   "est": 0.073,
+   "true": 0.0756
+  },
+  {
+   "action": "+20h training",
+   "model": "LogReg",
+   "est": 0.0759,
+   "true": 0.0786
+  },
+  {
+   "action": "Allow 2+ remote days",
+   "model": "Grad. Boosting",
+   "est": 0.0153,
+   "true": 0.0165
+  },
+  {
+   "action": "Allow 2+ remote days",
+   "model": "LogReg",
+   "est": 0.0185,
+   "true": 0.0179
+  },
+  {
+   "action": "Promotion / career review",
+   "model": "Grad. Boosting",
+   "est": 0.1344,
+   "true": 0.1277
+  },
+  {
+   "action": "Promotion / career review",
+   "model": "LogReg",
+   "est": 0.134,
+   "true": 0.1352
+  },
+  {
+   "action": "Reduce overtime",
+   "model": "Grad. Boosting",
+   "est": 0.2604,
+   "true": 0.2487
+  },
+  {
+   "action": "Reduce overtime",
+   "model": "LogReg",
+   "est": 0.2697,
+   "true": 0.2664
+  }
+ ],
+ "base_rate": 0.1784
+}
